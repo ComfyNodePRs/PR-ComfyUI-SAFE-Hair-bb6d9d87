@@ -1,7 +1,7 @@
 [project]
 name = "comfyui-safe-hair"
 description = "SAFE-Hair single-image 3D strand hair reconstruction for ComfyUI, with photo colours and GLB export."
-version = "1.0.0"
+version = "1.0.1"
 license = { text = "Apache-2.0" }
 dependencies = ["numpy", "scipy", "scikit-image", "trimesh", "rtree", "omegaconf", "pillow", "opencv-python", "mediapipe", "transformers", "huggingface_hub"]
 

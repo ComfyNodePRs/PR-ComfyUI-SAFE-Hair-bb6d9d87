@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import atexit
-import contextlib
 import logging
 import os
 import shutil
+import threading
 import time
 import urllib.request
 import zipfile
@@ -20,6 +20,7 @@ from omegaconf import OmegaConf
 from .safe_hair.appearance import estimate_hair_colors, linear_to_srgb
 from .safe_hair.curl import CurlBank, add_curls
 from .safe_hair.infer import reconstruct
+from .safe_hair.models import conditioning
 from .safe_hair.refine import Target, Torso, refine
 from .safe_hair.render.camera import make_cameras
 from .safe_hair.render.strand_raster import render_portrait
@@ -98,16 +99,50 @@ def ensure_template(model_dir: str) -> str:
     return path
 
 
-@contextlib.contextmanager
-def torch_hub_dir(path: str):
-    """DINOv2 comes through torch.hub; keep its code and weights under models/safe_hair, then restore the global dir."""
-    old = torch.hub.get_dir()
-    os.makedirs(path, exist_ok=True)
-    torch.hub.set_dir(path)
-    try:
-        yield
-    finally:
-        torch.hub.set_dir(old)
+# DINOv2 backbones: (architecture in the bundled dinov2 code, register tokens, ffn layer). SAFE-Hair loads DINOv2 through
+# torch.hub, which needs github.com at load time even with the weights at hand; the bundled code avoids that, and the
+# backbone weights come from the SAFE-Hair checkpoint (the released one stores the whole fine-tuned backbone).
+DINO_ARCHS = {
+    "dinov2_vits14": ("vit_small", 0, "mlp"), "dinov2_vitb14": ("vit_base", 0, "mlp"),
+    "dinov2_vitl14": ("vit_large", 0, "mlp"), "dinov2_vitg14": ("vit_giant2", 0, "swiglufused"),
+    "dinov2_vits14_reg": ("vit_small", 4, "mlp"), "dinov2_vitb14_reg": ("vit_base", 4, "mlp"),
+    "dinov2_vitl14_reg": ("vit_large", 4, "mlp"), "dinov2_vitg14_reg": ("vit_giant2", 4, "swiglufused"),
+}
+DINO_URL = "https://dl.fbaipublicfiles.com/dinov2/{base}/{name}_pretrain.pth"
+_hub_load_dino = conditioning.load_dino
+
+
+def load_dino_bundled(name: str):
+    """Drop-in for safe_hair.models.conditioning.load_dino: same network, built from the bundled code, no weights."""
+    if name not in DINO_ARCHS:
+        return _hub_load_dino(name)  # 'none' (the small offline CNN) or an unknown name: original behaviour
+    from .dinov2.models import vision_transformer as vits
+    arch, n_reg, ffn = DINO_ARCHS[name]
+    model = vits.__dict__[arch](img_size=518, patch_size=14, init_values=1.0, ffn_layer=ffn, block_chunks=0,
+                                num_register_tokens=n_reg, interpolate_antialias=False, interpolate_offset=0.1)
+    model.eval()
+    for p in model.parameters():
+        p.requires_grad_(False)
+    return model, model.embed_dim
+
+
+conditioning.load_dino = load_dino_bundled  # only affects this package's copy of safe_hair
+
+
+def ensure_backbone_weights(model, ck: dict, model_dir: str):
+    """A checkpoint trained with a frozen backbone does not store it: load the public DINOv2 weights, then the checkpoint."""
+    name = str(OmegaConf.select(OmegaConf.create(ck["cfg"]), "model.flow.dino", default="none"))
+    if name not in DINO_ARCHS or model.conditioner is None:
+        return
+    sd = ck.get("ema") or ck["model"]
+    if all(f"conditioner.backbone.{k}" in sd for k in model.conditioner.backbone.state_dict()):
+        return
+    base = name.removesuffix("_reg")
+    url = DINO_URL.format(base=base, name=name.replace("_reg", "_reg4"))
+    log.info("SAFE-Hair: the checkpoint has no DINOv2 weights; downloading %s", url)
+    weights = torch.hub.load_state_dict_from_url(url, model_dir=os.path.join(model_dir, "dinov2"), map_location="cpu")
+    model.conditioner.backbone.load_state_dict(weights, strict=True)
+    model.load_ckpt_state(sd)  # the fine-tuned blocks, if any, on top
 
 
 # --------------------------------------------------------------------------- loaded model
@@ -150,19 +185,34 @@ class SafeHairModel:
         return self
 
 
+def _close_at_exit(landmarker: Landmarker):
+    """Close the MediaPipe landmarker before Python stops the thread pools it closes through: left to its __del__, or to
+    atexit (which runs after those pools are shut down), closing fails with a traceback at exit."""
+    def close():
+        try:
+            landmarker.close()
+        except Exception:  # noqa: BLE001 - shutting down anyway
+            pass
+    try:
+        threading._register_atexit(close)  # runs before concurrent.futures shuts its executors down
+    except Exception:  # noqa: BLE001 - private API; fall back to the regular hook
+        atexit.register(close)
+
+
 def load_model(model_dir: str, ckpt_name: str, device) -> SafeHairModel:
     ckpt = ensure_hf_file(model_dir, ckpt_name)
     bank_path = ensure_hf_file(model_dir, CURL_BANK)
     template = ensure_template(model_dir)
     parser_dir = ensure_face_parser(model_dir)
     lm_path = ensure_landmarker(model_dir)
-    with torch_hub_dir(os.path.join(model_dir, "torch_hub")):
-        model, cfg, _ = load_system(ckpt, device="cpu", with_flow=True, overrides={"template": {"cache": template}})
+    model, cfg, ck = load_system(ckpt, device="cpu", with_flow=True, overrides={"template": {"cache": template}})
+    ensure_backbone_weights(model, ck, model_dir)
+    del ck
     model.eval()
     bank = CurlBank.load(bank_path)
     parser = FaceParser("cpu", parser_dir)
     landmarker = Landmarker(lm_path)
-    atexit.register(landmarker.close)  # MediaPipe's own __del__ fails at interpreter shutdown
+    _close_at_exit(landmarker)
     head = model.template
     lm3d, ok = template_landmarks(head.mesh, landmarker, os.path.splitext(template)[0] + "_landmarks.npz", int(cfg.render.size))
     torso = Torso()

@@ -25,7 +25,11 @@ Everything lives in `ComfyUI/models/safe_hair/` and is fetched by the Load Model
 | `usc_template.npz` (+ `_landmarks.npz`) | built once from the [USC-HairSalon](https://huliwenkidkid.github.io/liwenhu.github.io/) head: a 3.5 GB download, deleted after the build (a few minutes) |
 | `face-parsing/` | [jonathandinu/face-parsing](https://huggingface.co/jonathandinu/face-parsing) |
 | `face_landmarker.task` | MediaPipe face landmarker |
-| `torch_hub/` | DINOv2 ViT-B/14 (code and weights, through `torch.hub`) |
+
+DINOv2 needs no download: its model code is bundled in `dinov2/` (from
+[facebookresearch/dinov2](https://github.com/facebookresearch/dinov2), Apache-2.0), and the released checkpoint stores
+the fine-tuned backbone. SAFE-Hair itself loads DINOv2 through `torch.hub`, which needs github.com even with the
+weights at hand.
 
 If you already built `usc_template.npz` with `SAFE-Hair/scripts/build_template.py`, copy it here to skip the USC download.
 
@@ -39,5 +43,6 @@ Positions are in metres in the SAFE-Hair head frame: y up, face towards +z, orig
 - The model is trained on realistic hairstyles; stylised (anime) hair comes out as a plausible realistic interpretation,
   and separate elements such as a braided ponytail are not reproduced exactly.
 - Requirements are listed in `requirements.txt`; the ComfyUI environment usually has all of them.
-- `safe_hair/` is a copy of the SAFE-Hair inference code (Apache-2.0, see the SAFE-Hair repository). The released
+- `safe_hair/` is a copy of the SAFE-Hair inference code (Apache-2.0, see the SAFE-Hair repository) and `dinov2/` the
+  DINOv2 model code (Apache-2.0, `dinov2/LICENSE`). The released
   checkpoint and the USC-HairSalon data are for non-commercial research use.
