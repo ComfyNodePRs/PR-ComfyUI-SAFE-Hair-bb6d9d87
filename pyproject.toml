@@ -1,0 +1,17 @@
+[project]
+name = "comfyui-safe-hair"
+description = "SAFE-Hair single-image 3D strand hair reconstruction for ComfyUI, with photo colours and GLB export."
+version = "1.0.0"
+license = { text = "Apache-2.0" }
+dependencies = ["numpy", "scipy", "scikit-image", "trimesh", "rtree", "omegaconf", "pillow", "opencv-python", "mediapipe", "transformers", "huggingface_hub"]
+
+[project.urls]
+Repository = "https://github.com/visualbruno/ComfyUI-SAFE-Hair"
+#  Used by Comfy Registry https://registry.comfy.org
+Documentation = "https://github.com/visualbruno/ComfyUI-SAFE-Hair/wiki"
+"Bug Tracker" = "https://github.com/visualbruno/ComfyUI-SAFE-Hair/issues"
+
+[tool.comfy]
+PublisherId = "visualbruno"
+DisplayName = "ComfyUI-SAFE-Hair"
+Icon = ""

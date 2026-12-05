@@ -1,0 +1,583 @@
+{
+  "id": "4e766839-7c55-4c33-a396-5c9bf981bd28",
+  "revision": 0,
+  "last_node_id": 10,
+  "last_link_id": 10,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LoadImage",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        320,
+        420
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            2
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.46.0",
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "1777583130420-199178036.png",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "1777583130420-199178036.png",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 2,
+      "type": "SafeHairLoadModel",
+      "pos": [
+        0,
+        480
+      ],
+      "size": [
+        320,
+        110
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "safe_hair_model",
+          "type": "SAFEHAIR_MODEL",
+          "links": [
+            1,
+            3
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfyui-safe-hair",
+        "ver": "unknown",
+        "Node name for S&R": "SafeHairLoadModel"
+      },
+      "widgets_values": [
+        "safehair_hair20k.pt",
+        false
+      ],
+      "widgets_values_named": {
+        "checkpoint": "safehair_hair20k.pt",
+        "offload_to_cpu": false
+      }
+    },
+    {
+      "id": 3,
+      "type": "SafeHairPreprocess",
+      "pos": [
+        380,
+        0
+      ],
+      "size": [
+        320,
+        190
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "safe_hair_model",
+          "type": "SAFEHAIR_MODEL",
+          "link": 1
+        },
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "safe_hair_input",
+          "type": "SAFEHAIR_INPUT",
+          "links": [
+            4
+          ]
+        },
+        {
+          "name": "network_input",
+          "type": "IMAGE",
+          "links": [
+            6
+          ]
+        },
+        {
+          "name": "hair_mask",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfyui-safe-hair",
+        "ver": "unknown",
+        "Node name for S&R": "SafeHairPreprocess"
+      },
+      "widgets_values": [
+        "auto",
+        4,
+        0.5
+      ],
+      "widgets_values_named": {
+        "framing": "auto",
+        "crop_scale": 4,
+        "fill": 0.5
+      }
+    },
+    {
+      "id": 4,
+      "type": "SafeHairSampler",
+      "pos": [
+        760,
+        0
+      ],
+      "size": [
+        320,
+        210
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "safe_hair_model",
+          "type": "SAFEHAIR_MODEL",
+          "link": 3
+        },
+        {
+          "name": "safe_hair_input",
+          "type": "SAFEHAIR_INPUT",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "strands",
+          "type": "SAFEHAIR_STRANDS",
+          "links": [
+            5
+          ]
+        },
+        {
+          "name": "preview",
+          "type": "IMAGE",
+          "links": [
+            7
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfyui-safe-hair",
+        "ver": "unknown",
+        "Node name for S&R": "SafeHairSampler"
+      },
+      "widgets_values": [
+        0,
+        "fixed",
+        1.3,
+        true,
+        500
+      ],
+      "widgets_values_named": {
+        "seed": 0,
+        "control_after_generate": "fixed",
+        "curl_gain": 1.3,
+        "refine": true,
+        "refine_iters": 500
+      }
+    },
+    {
+      "id": 5,
+      "type": "SafeHairExport",
+      "pos": [
+        1140,
+        0
+      ],
+      "size": [
+        341.7315753094563,
+        286.70990386566564
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "strands",
+          "type": "SAFEHAIR_STRANDS",
+          "link": 5
+        }
+      ],
+      "outputs": [
+        {
+          "name": "model_3d",
+          "type": "FILE_3D_GLB",
+          "links": [
+            10
+          ]
+        },
+        {
+          "name": "glb_path",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfyui-safe-hair",
+        "ver": "unknown",
+        "Node name for S&R": "SafeHairExport"
+      },
+      "widgets_values": [
+        "3d/safe_hair",
+        "tubes",
+        12000,
+        24,
+        0.25,
+        0.08,
+        3,
+        "auto",
+        "glb only"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "3d/safe_hair",
+        "geometry": "tubes",
+        "max_strands": 12000,
+        "points_per_strand": 24,
+        "root_radius": 0.25,
+        "tip_radius": 0.08,
+        "tube_sides": 3,
+        "color": "auto",
+        "also_save": "glb only"
+      }
+    },
+    {
+      "id": 6,
+      "type": "PreviewImage",
+      "pos": [
+        380,
+        280
+      ],
+      "size": [
+        700,
+        260
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 6
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": null
+        }
+      ],
+      "title": "Network input",
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.46.0",
+        "Node name for S&R": "PreviewImage"
+      },
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 7,
+      "type": "PreviewImage",
+      "pos": [
+        380,
+        600
+      ],
+      "size": [
+        1100,
+        300
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": null
+        }
+      ],
+      "title": "Reconstruction preview",
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.46.0",
+        "Node name for S&R": "PreviewImage"
+      },
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 10,
+      "type": "Preview3DAdvanced",
+      "pos": [
+        1544.6194972640526,
+        0.2482859782463387
+      ],
+      "size": [
+        600.86574802151,
+        745.6710220931411
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model_3d",
+          "type": "FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ,FILE_3D_STL,FILE_3D_USDZ,FILE_3D",
+          "link": 10
+        },
+        {
+          "name": "model_3d_info",
+          "shape": 7,
+          "type": "LOAD3D_MODEL_INFO",
+          "link": null
+        },
+        {
+          "name": "camera_info",
+          "shape": 7,
+          "type": "LOAD3D_CAMERA",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "model_3d",
+          "type": "FILE_3D",
+          "links": null
+        },
+        {
+          "name": "model_3d_info",
+          "type": "LOAD3D_MODEL_INFO",
+          "links": null
+        },
+        {
+          "name": "camera_info",
+          "type": "LOAD3D_CAMERA",
+          "links": null
+        },
+        {
+          "name": "width",
+          "type": "INT",
+          "links": null
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.46.0",
+        "Node name for S&R": "Preview3DAdvanced",
+        "Camera Config": {
+          "cameraType": "perspective",
+          "fov": 35,
+          "hasCustomUp": false,
+          "state": {
+            "position": {
+              "x": 0.4455080414749846,
+              "y": 0.3805451524914717,
+              "z": 1.2746571798032609
+            },
+            "target": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "zoom": 1,
+            "cameraType": "perspective",
+            "quaternion": {
+              "x": -0.1349900649228981,
+              "y": 0.16575327804108544,
+              "z": 0.022910793912311902,
+              "w": 0.9766159064407326
+            },
+            "fov": 35,
+            "aspect": 1,
+            "near": 0.01,
+            "far": 10000,
+            "frustum": {
+              "left": -5,
+              "right": 5,
+              "top": 5,
+              "bottom": -5
+            }
+          }
+        },
+        "Last Time Model File": "preview3d_advanced_879d406c41d6462ca049468885cd4d42.glb",
+        "Last Time Model Folder": "temp",
+        "Light Config": {
+          "intensity": 3,
+          "hdri": {
+            "enabled": false,
+            "hdriPath": "",
+            "showAsBackground": false,
+            "intensity": 1
+          }
+        },
+        "Scene Config": {
+          "showGrid": true,
+          "backgroundColor": "#282828",
+          "backgroundImage": "",
+          "backgroundRenderMode": "tiled",
+          "models": [
+            {
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "quaternion": {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1
+              },
+              "scale": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              }
+            }
+          ]
+        }
+      },
+      "widgets_values": [
+        "",
+        1024,
+        1024
+      ],
+      "widgets_values_named": {
+        "viewport_state": "",
+        "width": 1024,
+        "height": 1024
+      }
+    }
+  ],
+  "links": [
+    [
+      1,
+      2,
+      0,
+      3,
+      0,
+      "SAFEHAIR_MODEL"
+    ],
+    [
+      2,
+      1,
+      0,
+      3,
+      1,
+      "IMAGE"
+    ],
+    [
+      3,
+      2,
+      0,
+      4,
+      0,
+      "SAFEHAIR_MODEL"
+    ],
+    [
+      4,
+      3,
+      0,
+      4,
+      1,
+      "SAFEHAIR_INPUT"
+    ],
+    [
+      5,
+      4,
+      0,
+      5,
+      0,
+      "SAFEHAIR_STRANDS"
+    ],
+    [
+      6,
+      3,
+      1,
+      6,
+      0,
+      "IMAGE"
+    ],
+    [
+      7,
+      4,
+      1,
+      7,
+      0,
+      "IMAGE"
+    ],
+    [
+      10,
+      5,
+      0,
+      10,
+      0,
+      "FILE_3D_GLB"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.6363636363636366,
+      "offset": [
+        275.16616399241366,
+        341.6430596329295
+      ]
+    },
+    "frontendVersion": "1.59.15",
+    "VHS_latentpreview": false,
+    "VHS_latentpreviewrate": 0,
+    "VHS_MetadataImage": true,
+    "VHS_KeepIntermediate": true
+  },
+  "version": 0.4
+}
